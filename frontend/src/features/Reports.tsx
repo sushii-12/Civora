@@ -149,6 +149,7 @@ export function Reports() {
 
   return <>
     <PageHeading title="Reports management" description="Review citizen reports, update their status, and link collection requests." />
+    {points.error && <ErrorNotice message="Collection point names are unavailable. Showing point IDs." retry={points.retry} />}
     <DataTable title="Citizen reports" rows={rows} {...reports} filterKey={JSON.stringify([query, status, type, point])}
       emptyTitle={reports.data?.length ? 'No matching reports' : 'No citizen reports yet'}
       emptyMessage={reports.data?.length ? 'Try a different search or filter.' : 'Reports submitted by citizens will appear here.'}

@@ -106,6 +106,7 @@ export function CollectionRequests() {
   return <>
     <PageHeading title="Collection requests" description="Request waste pickup and manage collection notes."
       action={<button className="button button-primary" type="button" onClick={() => setDialog('new')}><Plus size={18} />New request</button>} />
+    {points.error && <ErrorNotice message="Collection point names are unavailable. Showing point IDs." retry={points.retry} />}
     <DataTable title="Collection requests" rows={rows} {...requests} filterKey={JSON.stringify([query, status])}
       emptyTitle={requests.data?.length ? 'No matching requests' : 'No collection requests yet'}
       emptyMessage={requests.data?.length ? 'Try a different search or filter.' : 'Request a pickup from an active collection point.'}

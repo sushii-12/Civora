@@ -1,7 +1,10 @@
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.exc import SQLAlchemyError
 
+from app.config import settings
+from app.database import test_database_connection
 from app.routers.collection_points import router as collection_points_router
 from app.routers.auth import router as auth_router
 from app.routers.waste_deposits import router as waste_deposits_router
@@ -15,17 +18,9 @@ app = FastAPI(
     version="1.0.0"
 )
 
-# CORS configuration
-origins = [
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-    "http://localhost:3000",
-    "http://127.0.0.1:3000",
-]
-
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,
+    allow_origins=settings.allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -49,8 +44,20 @@ def root():
 
 
 @app.get("/health")
-def health_check():
+def health_check(response: Response):
+    if settings.civora_env == "test":
+        response.headers["X-Civora-Environment"] = "test"
+    response.headers["Cache-Control"] = "no-store"
     return {
         "status": "healthy",
         "application": "Civora"
     }
+
+
+@app.get("/ready")
+def readiness_check():
+    try:
+        test_database_connection()
+    except SQLAlchemyError as error:
+        raise HTTPException(status_code=503, detail="Database temporarily unavailable.") from error
+    return {"status": "ready"}

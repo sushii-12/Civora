@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { listDeposits, listPoints } from '../api/endpoints'
+import { ErrorNotice } from '../components/feedback'
 import { DataTable } from '../components/DataTable'
 import { Badge, choicesFor, Filter, PageHeading, SearchBox } from '../components/ui'
 import { byNewest, formatDate, formatNumber, idMatches, matches, pointChoices, pointLabel } from '../lib/data'
@@ -25,6 +26,7 @@ export function WasteDeposits() {
 
   return <>
     <PageHeading title="Waste deposits" description="Browse disposal records declared by citizens." />
+    {points.error && <ErrorNotice message="Collection point names are unavailable. Showing point IDs." retry={points.retry} />}
     <DataTable title="Waste deposits" rows={rows} {...deposits} filterKey={JSON.stringify([query, type, point, order])}
       emptyTitle={deposits.data?.length ? 'No matching deposits' : 'No waste deposits yet'}
       emptyMessage={deposits.data?.length ? 'Try a different search or filter.' : 'Citizen-declared disposal records will appear here.'}

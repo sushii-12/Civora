@@ -34,6 +34,12 @@ class CollectionPoint(Base):
             "AND current_fill_level <= capacity",
             name="check_collection_point_fill_level",
         ),
+        CheckConstraint(
+            "(latitude IS NULL AND longitude IS NULL) OR "
+            "(latitude IS NOT NULL AND longitude IS NOT NULL AND "
+            "latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180)",
+            name="check_collection_point_coordinates",
+        ),
     )
 
     id: Mapped[int] = mapped_column(
@@ -47,6 +53,9 @@ class CollectionPoint(Base):
     address: Mapped[str] = mapped_column(
         Text, nullable=False
     )
+
+    latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
 
     waste_type: Mapped[str] = mapped_column(
         String(20), nullable=False

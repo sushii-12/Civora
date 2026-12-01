@@ -2,6 +2,7 @@
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.dependencies import get_db, require_role
@@ -34,6 +35,7 @@ def create_dumping_report(
     current_citizen: User = Depends(require_role("citizen"))
 ):
     # Validate collection point if provided.
+    collection_point = None
     if report_data.collection_point_id is not None:
         collection_point = (
             db.query(CollectionPoint)
@@ -83,8 +85,7 @@ def create_dumping_report(
         report_type=report_data.report_type,
         collection_point_id=report_data.collection_point_id,
         collection_request_id=report_data.collection_request_id,
-        description=report_data.description,
-        image_path=report_data.image_path
+        description=report_data.description
     )
 
     try:
@@ -92,7 +93,9 @@ def create_dumping_report(
         db.commit()
         db.refresh(new_report)
 
-        return new_report
+        return DumpingReportResponse.model_validate(new_report).model_copy(
+            update={"collection_point_name": collection_point.name if collection_point else None}
+        )
 
     except Exception:
         db.rollback()
@@ -107,16 +110,17 @@ def get_my_reports(
     db: Session = Depends(get_db),
     current_citizen: User = Depends(require_role("citizen"))
 ):
-    reports = (
-        db.query(DumpingReport)
-        .filter(
-            DumpingReport.reported_by == current_citizen.id
-        )
-        .order_by(DumpingReport.reported_at.desc())
-        .all()
+    query = (
+        select(DumpingReport, CollectionPoint.name)
+        .outerjoin(CollectionPoint, DumpingReport.collection_point_id == CollectionPoint.id)
+        .where(DumpingReport.reported_by == current_citizen.id)
+        .order_by(DumpingReport.reported_at.desc(), DumpingReport.id.desc())
     )
+    return [
+        DumpingReportResponse.model_validate(report).model_copy(update={"collection_point_name": name})
+        for report, name in db.execute(query)
+    ]
 
-    return reports
 
 # 3. Admin retrieves all dumping reports
 @router.get(
@@ -236,7 +240,7 @@ def update_report(
     try:
         report.status = new_status
 
-        if new_status == "resolved":
+        if new_status == "resolved" and report.resolved_at is None:
             report.resolved_at = datetime.now(timezone.utc)
 
         db.commit()

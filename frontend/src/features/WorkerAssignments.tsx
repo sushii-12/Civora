@@ -44,6 +44,7 @@ function NewAssignment({ close, done }: { close: () => void; done: (assignment: 
       {(requests.status === 'loading' || assignments.status === 'loading') && <Loading label="Checking pending requests…" />}
       {requests.error && <ErrorNotice message={requests.error} retry={requests.retry} />}
       {assignments.error && <ErrorNotice message={assignments.error} retry={assignments.retry} />}
+      {points.error && <ErrorNotice message="Collection point names are unavailable. Showing point IDs." retry={points.retry} />}
       {requests.status === 'ready' && assignments.status === 'ready' && (eligible.length
         ? <form className="form-stack" onSubmit={submit} hidden={!!confirm}>
           <div className="notice"><Info size={18} /><span>The API has no worker directory. Enter a known worker ID. Civora checks that the account is an active worker.</span></div>

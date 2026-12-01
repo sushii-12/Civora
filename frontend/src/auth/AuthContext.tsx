@@ -6,7 +6,7 @@ import type { User } from '../api/types'
 
 const deniedSession = {
   status: 'denied',
-  message: 'Your account does not have administrator access to Civora.',
+  message: 'Your account is inactive. Contact your Civora administrator for access.',
 } as const
 
 type Session =
@@ -43,7 +43,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const acceptProfile = useCallback((user: User, accessToken: string) => {
-    if (user.role === 'admin' && user.is_active) {
+    if (user.is_active) {
       if (getToken() !== accessToken) setToken(accessToken)
       setSession({ status: 'authenticated', user })
     } else {

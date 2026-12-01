@@ -23,7 +23,9 @@ class DumpingReportCreate(BaseModel):
     collection_point_id: int | None = Field(default=None, gt=0)
     collection_request_id: int | None = Field(default=None, gt=0)
     description: str = Field(min_length=10, max_length=2000)
-    image_path: str | None = Field(default=None, max_length=500)
+    image_path: None = None
+
+    model_config = ConfigDict(str_strip_whitespace=True)
 
     @model_validator(mode="after")
     def validate_report(self):
@@ -54,5 +56,6 @@ class DumpingReportResponse(BaseModel):
     status: ReportStatus
     reported_at: datetime
     resolved_at: datetime | None
+    collection_point_name: str | None = None
 
     model_config = ConfigDict(from_attributes=True)

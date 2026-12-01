@@ -1,248 +1,67 @@
-﻿# Civora
-### Digital Waste Management & Accountability Platform
+# Civora
 
-**Cleaner Cities. Smarter Communities.**
+Civora connects residents, waste collection workers and administrators in one waste management website. It uses one React and Vite frontend, a FastAPI service and a PostgreSQL database.
 
-Civora is a software-based waste management and accountability platform designed to connect citizens, municipal administrators, and waste collection workers.
+| Route | Purpose |
+| --- | --- |
+| `/` | Public homepage |
+| `/login/citizen`, `/login/worker`, `/login/admin` | Role-specific sign-in pages |
+| `/register` | Citizen registration |
+| `/citizen` | Collection-point search, map, QR verification and issue reporting |
+| `/worker` | Assigned collections, capacity estimates, navigation and task status |
+| `/admin` | Existing management dashboard, collection points, deposits, requests, assignments and reports |
 
-The platform aims to improve waste disposal tracking, collection management, and reporting of improper waste disposal.
+## Local setup
 
-## Sustainable Development Goals
+Use Python 3.11 or newer, Node.js 26.x, and a running PostgreSQL server. Render deployment pins Python 3.14.10. Create a database called `civora_db` and give the configured database user access to it. For a local server where your current user already has permission, run `createdb civora_db`.
 
-- **SDG 11:** Sustainable Cities and Communities
-- **SDG 12:** Responsible Consumption and Production
+From `backend/`:
 
-## Core Features
-
-### Citizen
-- User registration and authentication.
-- View active waste collection points.
-- Record wet and dry waste deposits.
-- View personal waste deposit history.
-- Report improper dumping.
-- Report waste that has not been collected.
-- Track submitted reports.
-
-### Administrator
-- Manage waste collection points.
-- View waste deposit records.
-- Create and manage collection requests.
-- Assign collection tasks to workers.
-- View and manage citizen reports.
-
-### Worker
-- View assigned collection tasks.
-- Start assigned collection tasks.
-- Mark collection tasks as completed.
-- View personal assignment history.
-
-## Technology Stack
-
-### Backend
-- Python
-- FastAPI
-- PostgreSQL
-- SQLAlchemy
-- Pydantic
-- Alembic
-- JWT Authentication
-- Argon2 Password Hashing
-
-### API Documentation
-- Swagger UI
-- OpenAPI
-
-## Project Structure
-
-```text
-Civora/
-│
-├── backend/
-│   ├── app/
-│   │   ├── models/
-│   │   ├── routers/
-│   │   ├── schemas/
-│   │   ├── config.py
-│   │   ├── database.py
-│   │   ├── dependencies.py
-│   │   ├── security.py
-│   │   └── main.py
-│   │
-│   ├── migrations/
-│   ├── .env.example
-│   ├── alembic.ini
-│   ├── requirements.txt
-│   └── test_schemas.py
-│
-├── .gitignore
-└── README.md
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+cp .env.example .env
 ```
 
-## Backend Setup
+On Windows, activate the environment with `.\.venv\Scripts\Activate.ps1` and copy the configuration with `Copy-Item .env.example .env`. Set `$env:CIVORA_ENV = 'development'` before running backend commands.
 
-### Prerequisites
+Set `DATABASE_URL` and `JWT_SECRET_KEY` in the backend `.env`. Set `CIVORA_ENV=development` in the shell that runs Alembic, the provisioning command, and Uvicorn. Use `python -c "import secrets; print(secrets.token_urlsafe(48))"` to generate a signing key. Percent-encode special characters in the database password when building the connection URL.
 
-Install the following:
-
-- Python 3.11 or later
-- PostgreSQL
-- Git
-
-### 1. Clone the repository
-
-```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
-cd Civora
-```
-
-### 2. Navigate to the backend
-
-```bash
-cd backend
-```
-
-### 3. Create a virtual environment
-
-```bash
-python -m venv .venv
-```
-
-### 4. Activate the virtual environment
-
-Windows PowerShell:
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
-
-### 5. Install dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
-### 6. Configure environment variables
-
-Create a local `.env` file using the example:
-
-```powershell
-Copy-Item .env.example .env
-```
-
-Open `.env` and configure your own values:
-
-```env
-DATABASE_URL=postgresql+psycopg://postgres:YOUR_PASSWORD@localhost:5432/civora_db
-JWT_SECRET_KEY=YOUR_SECRET_KEY
-JWT_ALGORITHM=HS256
-ACCESS_TOKEN_EXPIRE_MINUTES=30
-```
-
-Generate a secure JWT secret key locally. Never commit your `.env` file or share its secrets.
-
-If your PostgreSQL password contains special characters, URL-encode them in the database connection URL.
-
-### 7. Create the PostgreSQL database
-
-Create a PostgreSQL database named:
-
-```text
-civora_db
-```
-
-Ensure that the database credentials in `.env` match your local PostgreSQL configuration.
-
-### 8. Apply database migrations
-
-From the backend directory:
-
-```bash
+```sh
+export CIVORA_ENV=development
 alembic upgrade head
-```
-
-This creates or updates the database schema using the project's Alembic migrations.
-
-### 9. Start the backend server
-
-```bash
+python -m app.provision admin admin@example.org "Civora Administrator"
+python -m app.provision worker collector@example.org "Collection Worker"
 python -m uvicorn app.main:app --reload
 ```
 
-The backend will run at:
+The provisioning command prompts for a password and prints the new account ID. Give approved staff their own credentials through your organisation’s administrative process. Use the worker ID in the existing Admin assignment form. Citizens register through the public website.
 
-```text
-http://127.0.0.1:8000
+In a second terminal from `frontend/`:
+
+```sh
+npm ci
+npm run dev
 ```
 
-## API Documentation
+Open [Civora locally](http://127.0.0.1:5173). The [API reference](http://127.0.0.1:8000/docs) and [health endpoint](http://127.0.0.1:8000/health) run on port 8000. Use `VITE_API_BASE_URL=/api npm run build` to type-check and generate a same-origin production frontend in `frontend/dist/`.
 
-Once the backend is running:
+## Configure an installation
 
-| Resource | URL |
-|---|---|
-| Swagger UI | http://127.0.0.1:8000/docs |
-| OpenAPI JSON | http://127.0.0.1:8000/openapi.json |
-| Health Check | http://127.0.0.1:8000/health |
+The backend defaults to production mode and reads its configuration from the process environment. It does not load local dotenv files in production. Set `CIVORA_ENV=production`, `DATABASE_URL`, and a generated `JWT_SECRET_KEY` of at least 32 bytes for HS256 before migration or startup. Use separate database credentials and signing keys for each environment. Test mode requires a dedicated database ending in `_test`, which production mode rejects. [Isolated test setup](docs/testing.md)
 
-Use Swagger UI to explore and test the available API endpoints.
+- Pass public frontend configuration through the build environment. Release builds ignore dotenv files. Set `VITE_API_BASE_URL` to the API origin or a same-origin reverse proxy prefix such as `/api`. Configure the proxy to remove that prefix before forwarding requests to FastAPI. Keep the signing key and database URL in the backend environment.
+- The production API has no default cross-origin allowlist. When the web app and API use different origins, set backend `CORS_ORIGINS` to a JSON list of the web app’s exact HTTPS origins. Serve `index.html` for frontend routes such as `/worker` and `/admin/reports` after matching static assets and API routes.
+- Serve the web app over HTTPS for camera and geolocation permissions outside local development. Enter verified latitude and longitude on the Admin collection-point form. Existing records without coordinates remain available in the list and can be updated at any time.
+- Use `/health` for process liveness and `/ready` for database readiness.
+- Print point signs from **Admin → Collection Points → QR code**. The sign includes the scan image and its manual code. Verification confirms the point is active. Deposits continue to use the existing waste-deposit API and change fill only when that operation succeeds.
+- Optionally configure `VITE_CONTACT_EMAIL` to show your authorised support email on the public page. Set `VITE_MAP_TILE_URL` and `VITE_MAP_ATTRIBUTION` to use a different provider. The default uses OpenStreetMap tiles and displays the required attribution. Check your chosen provider’s terms against your expected traffic. [OpenStreetMap tile usage policy](https://operations.osmfoundation.org/policies/tiles/)
 
-## Main API Modules
+## Documentation
 
-| Module | Base Route |
-|---|---|
-| Authentication | `/auth` |
-| Collection Points | `/collection-points` |
-| Waste Deposits | `/waste-deposits` |
-| Collection Requests | `/collection-requests` |
-| Worker Assignments | `/worker-assignments` |
-| Dumping Reports | `/dumping-reports` |
-
-## Authentication and Authorization
-
-Civora uses JWT-based authentication with role-based access control.
-
-Supported roles:
-
-- `citizen`
-- `admin`
-- `worker`
-
-Protected endpoints require a Bearer access token.
-
-In Swagger UI, use the **Authorize** option and provide the access token.
-
-New registrations receive the citizen role by default. Administrator and worker accounts must be provisioned with the appropriate roles.
-
-## Frontend Integration
-
-The backend exposes REST APIs for integration with the Civora frontend.
-
-Local backend URL:
-
-```text
-http://127.0.0.1:8000
-```
-
-The backend CORS configuration currently allows these local development origins:
-
-- `http://localhost:5173`
-- `http://127.0.0.1:5173`
-- `http://localhost:3000`
-- `http://127.0.0.1:3000`
-
-If the frontend runs on another origin, update the CORS configuration in `backend/app/main.py`.
-
-## Important Notes
-
-- Waste deposit records represent citizen-declared disposal.
-- Collection point fill levels represent estimated waste load, not sensor measurements.
-- Collection completion is recorded through the worker workflow; it is not independent physical verification.
-- Each developer must configure their own local environment variables and PostgreSQL database.
-
-## Project Scope
-
-Civora is designed as a software-first waste management platform. It does not require dedicated IoT hardware or machine learning infrastructure.
-
----
-
-**Civora — Cleaner Cities. Smarter Communities.**
+- [Render, Vercel, and managed PostgreSQL deployment checklist](docs/deployment.md)
+- [Repository audit and implementation plan](docs/implementation.md)
+- [API contracts and migration](docs/api.md)
+- [Test setup and verification results](docs/testing.md)
+- [Production data and configuration audit](docs/production-data-audit.md)

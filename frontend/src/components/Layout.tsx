@@ -9,12 +9,12 @@ import { useAuth } from '../auth/AuthContext'
 import { Brand } from './ui'
 
 const navigation = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/collection-points', label: 'Collection Points', icon: MapPin },
-  { to: '/waste-deposits', label: 'Waste Deposits', icon: PackageOpen },
-  { to: '/collection-requests', label: 'Collection Requests', icon: ClipboardList },
-  { to: '/worker-assignments', label: 'Worker Assignments', icon: UsersRound },
-  { to: '/reports', label: 'Reports Management', icon: Flag },
+  { to: '/admin', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/admin/collection-points', label: 'Collection Points', icon: MapPin },
+  { to: '/admin/waste-deposits', label: 'Waste Deposits', icon: PackageOpen },
+  { to: '/admin/collection-requests', label: 'Collection Requests', icon: ClipboardList },
+  { to: '/admin/worker-assignments', label: 'Worker Assignments', icon: UsersRound },
+  { to: '/admin/reports', label: 'Reports Management', icon: Flag },
 ]
 
 function Sidebar({ logout, close }: { logout: () => void; close?: () => void }) {

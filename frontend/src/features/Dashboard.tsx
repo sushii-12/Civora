@@ -51,16 +51,18 @@ export function Dashboard() {
   const activeAssignments = requests.data && assignments.data && !missingRequestStatus
     ? assignments.data.filter((assignment) => isActiveAssignment(statusByRequest.get(assignment.collection_request_id))).length
     : undefined
-  const depositMix = ['wet', 'dry'].map((type, index) => ({
+  const depositRows = deposits.data
+  const depositMix = depositRows?.length ? ['wet', 'dry'].map((type, index) => ({
     name: humanize(type),
-    count: deposits.data?.filter((deposit) => deposit.waste_type === type).length ?? 0,
+    count: depositRows.filter((deposit) => deposit.waste_type === type).length,
     color: depositColors[index],
-  }))
-  const requestMix = collectionStatuses.map((status, index) => ({
+  })) : null
+  const requestRows = requests.data
+  const requestMix = requestRows?.length ? collectionStatuses.map((status, index) => ({
     name: humanize(status),
-    count: requests.data?.filter((request) => request.status === status).length ?? 0,
+    count: requestRows.filter((request) => request.status === status).length,
     color: requestColors[index],
-  }))
+  })) : null
 
   const activityLoading = activitySources.some((source) => source.status === 'loading')
   const failedActivitySources = activitySources.filter((source) => source.status === 'error')
@@ -68,20 +70,20 @@ export function Dashboard() {
   const activityIncomplete = !activityLoading && !activityError && failedActivitySources.length > 0
   const activity = [
     ...(deposits.data ?? []).map((deposit) => ({
-      key: `deposit-${deposit.id}`, label: 'Waste deposit', record: deposit.id, to: '/waste-deposits',
+      key: `deposit-${deposit.id}`, label: 'Waste deposit', record: deposit.id, to: '/admin/waste-deposits',
       point: deposit.collection_point_id, type: deposit.waste_type, date: deposit.deposited_at, icon: PackageOpen,
     })),
     ...(requests.data ?? []).map((request) => ({
-      key: `request-${request.id}`, label: 'Collection request', record: request.id, to: '/collection-requests',
+      key: `request-${request.id}`, label: 'Collection request', record: request.id, to: '/admin/collection-requests',
       point: request.collection_point_id, type: request.status, date: request.requested_at, icon: ClipboardList,
     })),
     ...(reports.data ?? []).map((report) => ({
-      key: `report-${report.id}`, label: 'Citizen report', record: report.id, to: '/reports',
+      key: `report-${report.id}`, label: 'Citizen report', record: report.id, to: '/admin/reports',
       point: report.collection_point_id, type: report.status, date: report.reported_at, icon: Flag,
     })),
   ].sort((a, b) => byNewest(a.date, b.date)).slice(0, 6).map((event, id) => ({ ...event, id }))
   const reload = () => sources.forEach((source) => source.retry())
-  const series = (items: typeof depositMix) => items.map(({ name, count, color }) =>
+  const series = (items: NonNullable<typeof depositMix>) => items.map(({ name, count, color }) =>
     <li key={name}><i style={{ background: color }} aria-hidden="true" /><span>{name}</span><strong>{formatNumber(count)}</strong></li>)
 
   return <>
@@ -92,22 +94,22 @@ export function Dashboard() {
     {failed.length > 0 && <ErrorNotice message={`Unable to load ${failed.map(({ name }) => name).join(', ')}.`}
       retry={() => failed.forEach((source) => source.retry())} />}
     <section aria-label="Waste operations summary" className="metrics">
-      <Metric icon={MapPin} title="Collection points" value={points.data?.length} to="/collection-points" loading={points.status === 'loading'} />
-      <Metric icon={PackageOpen} title="Waste deposits" value={deposits.data?.length} to="/waste-deposits" loading={deposits.status === 'loading'} />
+      <Metric icon={MapPin} title="Collection points" value={points.data?.length} to="/admin/collection-points" loading={points.status === 'loading'} />
+      <Metric icon={PackageOpen} title="Waste deposits" value={deposits.data?.length} to="/admin/waste-deposits" loading={deposits.status === 'loading'} />
       <Metric icon={ClipboardList} title="Pending requests" value={requests.data?.filter(({ status }) => status === 'pending').length}
-        to="/collection-requests" loading={requests.status === 'loading'} />
-      <Metric icon={UsersRound} title="Active assignments" value={activeAssignments} to="/worker-assignments"
+        to="/admin/collection-requests" loading={requests.status === 'loading'} />
+      <Metric icon={UsersRound} title="Active assignments" value={activeAssignments} to="/admin/worker-assignments"
         loading={assignments.status === 'loading' || requests.status === 'loading'}
         note={missingRequestStatus ? 'Some assignments are missing request statuses.' : undefined} />
       <Metric icon={Flag} title="Pending reports" value={reports.data?.filter(({ status }) => status === 'pending').length}
-        to="/reports" loading={reports.status === 'loading'} />
+        to="/admin/reports" loading={reports.status === 'loading'} />
     </section>
     <div className="chart-grid">
       <section className="surface chart-card" aria-labelledby="deposit-chart">
         <header className="section-header"><h2 id="deposit-chart">Waste deposits by type</h2><p>Citizen-declared records</p></header>
         {deposits.status === 'loading' && <Loading label="Loading deposits…" />}
         {deposits.error && <ErrorNotice message={deposits.error} retry={deposits.retry} />}
-        {deposits.data && (deposits.data.length ? <>
+        {deposits.status === 'ready' && (depositMix ? <>
           <div className="bar-area">
             <ResponsiveContainer width="100%" height={164}>
               <BarChart data={depositMix} margin={{ top: 8, right: 3, bottom: 0, left: 0 }}>
@@ -128,7 +130,7 @@ export function Dashboard() {
         <header className="section-header"><h2 id="request-chart">Collection request status</h2><p>Distribution by current status</p></header>
         {requests.status === 'loading' && <Loading label="Loading collection requests…" />}
         {requests.error && <ErrorNotice message={requests.error} retry={requests.retry} />}
-        {requests.data && (requests.data.length ? <div className="pie-layout">
+        {requests.status === 'ready' && (requestMix ? <div className="pie-layout">
           <div className="pie-area">
             <ResponsiveContainer width="100%" height={188}>
               <PieChart>

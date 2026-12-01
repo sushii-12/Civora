@@ -1,7 +1,9 @@
 # Environment variables and secrets
 .env
 .env.*
+.envrc
 !.env.example
+!.env.test.example
 
 # Python
 __pycache__/
@@ -18,8 +20,29 @@ env/
 # Node.js
 node_modules/
 dist/
+build/
 .npm/
 *.tsbuildinfo
+
+# Test output
+coverage/
+playwright-report/
+test-results/
+
+# Local databases and dumps
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.dump
+*.sql.gz
+.pgdata/
+pgdata/
+postgres-data/
+pglite-data/
+*-test-db/
 
 # IDE
 .vscode/

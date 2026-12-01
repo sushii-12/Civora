@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 class WasteDepositCreate(BaseModel):
     collection_point_id: int = Field(gt=0)
     waste_type: Literal["wet", "dry"]
-    quantity: float = Field(gt=0)
+    quantity: float = Field(gt=0, allow_inf_nan=False)
 
 
 class WasteDepositResponse(BaseModel):
